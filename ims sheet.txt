@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FG Stock Dashboard</title>
+
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+:root{
+--bg:#f5f7fb;
+--border:#e5e7eb;
+--text:#111827;
+--muted:#6b7280;
+
+--blue:#2563eb;
+--green:#16a34a;
+--purple:#7c3aed;
+
+--shadow:0 2px 10px rgba(0,0,0,.05);
+
+--font:'DM Sans',sans-serif;
+--mono:'JetBrains Mono',monospace;
+}
+
+body{
+background:var(--bg);
+font-family:var(--font);
+padding:8px;
+color:var(--text);
+overflow-x:hidden;
+}
+
+/* TOPBAR */
+
+.topbar{
+background:#fff;
+border:1px solid var(--border);
+border-radius:14px;
+padding:12px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:10px;
+box-shadow:var(--shadow);
+gap:8px;
+flex-wrap:wrap;
+}
+
+.logo{
+font-size:20px;
+font-weight:700;
+}
+
+.top-actions{
+display:flex;
+gap:8px;
+flex-wrap:wrap;
+}
+
+.badge{
+padding:8px 12px;
+border-radius:999px;
+font-size:11px;
+font-weight:700;
+background:#eef2ff;
+color:var(--blue);
+}
+
+/* CONNECTION */
+
+.connect{
+background:#fff;
+border:1px solid var(--border);
+border-radius:14px;
+padding:12px;
+display:grid;
+grid-template-columns:1fr;
+gap:10px;
+margin-bottom:10px;
+box-shadow:var(--shadow);
+}
+
+.field label{
+display:block;
+font-size:11px;
+font-weight:700;
+margin-bottom:5px;
+color:#4b5563;
+}
+
+.field input{
+width:100%;
+padding:11px;
+border:1px solid var(--border);
+border-radius:10px;
+font-size:13px;
+font-family:var(--font);
+outline:none;
+}
+
+.btn{
+height:42px;
+border:none;
+border-radius:10px;
+font-size:13px;
+font-weight:700;
+cursor:pointer;
+font-family:var(--font);
+}
+
+.save-btn{
+background:#111827;
+color:#fff;
+}
+
+.load-btn{
+background:var(--blue);
+color:#fff;
+}
+
+.export-btn{
+background:#ecfdf3;
+color:#059669;
+border:1px solid #bbf7d0;
+}
+
+.clear-btn{
+background:#fff;
+border:1px solid var(--border);
+}
+
+/* FILTERS */
+
+.filters{
+background:#fff;
+border:1px solid var(--border);
+border-radius:14px;
+padding:10px;
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px;
+margin-bottom:10px;
+box-shadow:var(--shadow);
+}
+
+.filter-box{
+position:relative;
+}
+
+.filter-box label{
+display:block;
+font-size:10px;
+font-weight:700;
+margin-bottom:4px;
+text-transform:uppercase;
+color:#4b5563;
+}
+
+.filter-box input{
+width:100%;
+padding:10px;
+border:1px solid var(--border);
+border-radius:8px;
+font-size:12px;
+font-family:var(--font);
+outline:none;
+}
+
+/* STATS */
+
+.stats{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px;
+margin-bottom:10px;
+}
+
+.stat{
+background:#fff;
+border:1px solid var(--border);
+border-radius:14px;
+padding:12px;
+display:flex;
+align-items:center;
+box-shadow:var(--shadow);
+}
+
+.stat-number{
+font-size:22px;
+font-weight:700;
+font-family:var(--mono);
+margin-right:10px;
+}
+
+.stat-title{
+font-size:12px;
+font-weight:700;
+}
+
+.stat-sub{
+font-size:10px;
+color:var(--muted);
+}
+
+.blue{
+color:var(--blue);
+}
+
+.green{
+color:var(--green);
+}
+
+.purple{
+color:var(--purple);
+}
+
+/* TABLE */
+
+.table-card{
+background:#fff;
+border:1px solid var(--border);
+border-radius:14px;
+overflow:hidden;
+box-shadow:var(--shadow);
+}
+
+.table-wrap{
+overflow:auto;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+table-layout:fixed;
+}
+
+th:nth-child(1),
+td:nth-child(1){
+width:110px;
+text-align:left;
+padding-left:8px;
+}
+
+th:nth-child(2),
+td:nth-child(2){
+width:65px;
+}
+
+th:nth-child(3),
+td:nth-child(3){
+width:55px;
+}
+
+th:nth-child(4),
+td:nth-child(4){
+width:60px;
+}
+
+th:nth-child(5),
+td:nth-child(5){
+width:55px;
+}
+
+th:nth-child(6),
+td:nth-child(6){
+width:60px;
+}
+
+thead th{
+padding:8px 4px;
+font-size:10px;
+font-weight:700;
+border-bottom:1px solid #e5e7eb;
+background:#fff;
+text-align:center;
+position:sticky;
+top:0;
+z-index:10;
+word-break:break-word;
+}
+
+tbody td{
+padding:8px 4px;
+border-bottom:1px solid #edf1f5;
+font-size:10px;
+text-align:center;
+word-break:break-word;
+}
+
+tbody tr:hover{
+background:#fafcff;
+}
+
+.sku{
+font-family:var(--mono);
+font-weight:700;
+color:var(--blue);
+text-align:left;
+}
+
+.link-btn{
+display:inline-block;
+padding:4px 6px;
+border-radius:6px;
+background:#eef2ff;
+color:var(--blue);
+text-decoration:none;
+font-size:9px;
+font-weight:700;
+border:1px solid #dbeafe;
+}
+
+.total-row td{
+background:#fafafa;
+font-weight:700;
+font-family:var(--mono);
+}
+
+@media(min-width:768px){
+
+.connect{
+grid-template-columns:2fr 1fr auto auto auto auto;
+}
+
+.filters{
+grid-template-columns:repeat(4,1fr);
+}
+
+.stats{
+grid-template-columns:repeat(4,1fr);
+}
+
+body{
+padding:14px;
+}
+
+.logo{
+font-size:28px;
+}
+
+thead th{
+font-size:12px;
+}
+
+tbody td{
+font-size:12px;
+}
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+
+<div class="logo">
+📊 FG Stock Dashboard
+</div>
+
+<div class="top-actions">
+
+<div class="badge" id="sheetBadge">
+No Sheet
+</div>
+
+<div class="badge" id="rowBadge">
+0 Rows
+</div>
+
+</div>
+
+</div>
+
+<!-- CONNECTION -->
+
+<div class="connect">
+
+<div class="field">
+<label>Google Sheets URL</label>
+<input type="text" id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/...">
+</div>
+
+<div class="field">
+<label>Sheet Tab Name</label>
+<input type="text" id="sheetName" placeholder="FG">
+</div>
+
+<button class="btn save-btn" onclick="saveSheetConfig()">
+Save
+</button>
+
+<button class="btn load-btn" onclick="loadSheet()">
+Load Sheet
+</button>
+
+<button class="btn export-btn" onclick="exportExcel()">
+Export Excel
+</button>
+
+<button class="btn clear-btn" onclick="clearFilters()">
+Clear Filters
+</button>
+
+</div>
+
+<!-- FILTERS -->
+
+<div class="filters">
+
+<div class="filter-box">
+<label>SKU</label>
+<input list="skuList" type="text" id="filterSKU" placeholder="SKU..." oninput="applyFilters()">
+<datalist id="skuList"></datalist>
+</div>
+
+<div class="filter-box">
+<label>136</label>
+<input list="stock136List" type="text" id="filter136" placeholder="136..." oninput="applyFilters()">
+<datalist id="stock136List"></datalist>
+</div>
+
+<div class="filter-box">
+<label>182</label>
+<input list="stock182List" type="text" id="filter182" placeholder="182..." oninput="applyFilters()">
+<datalist id="stock182List"></datalist>
+</div>
+
+<div class="filter-box">
+<label>Closing</label>
+<input list="closingList" type="text" id="filterClosing" placeholder="Closing..." oninput="applyFilters()">
+<datalist id="closingList"></datalist>
+</div>
+
+</div>
+
+<!-- STATS -->
+
+<div class="stats">
+
+<div class="stat">
+<div class="stat-number blue" id="rowsShown">0</div>
+<div>
+<div class="stat-title">Rows</div>
+<div class="stat-sub">Shown</div>
+</div>
+</div>
+
+<div class="stat">
+<div class="stat-number blue" id="sumG">0</div>
+<div>
+<div class="stat-title">136</div>
+<div class="stat-sub">Stock</div>
+</div>
+</div>
+
+<div class="stat">
+<div class="stat-number green" id="sumI">0</div>
+<div>
+<div class="stat-title">182</div>
+<div class="stat-sub">Stock</div>
+</div>
+</div>
+
+<div class="stat">
+<div class="stat-number purple" id="sumL">0</div>
+<div>
+<div class="stat-title">Closing</div>
+<div class="stat-sub">Stock</div>
+</div>
+</div>
+
+</div>
+
+<!-- TABLE -->
+
+<div class="table-card">
+
+<div class="table-wrap">
+
+<table id="stockTable">
+
+<thead>
+
+<tr>
+
+<th>SKU Code</th>
+<th class="blue">136</th>
+<th>136 Link</th>
+<th class="green">182</th>
+<th>182 Link</th>
+<th class="purple">Closing</th>
+
+</tr>
+
+</thead>
+
+<tbody id="tableBody">
+
+<tr>
+<td colspan="6" style="padding:40px;text-align:center;color:#6b7280;">
+Load Google Sheet To Show Data
+</td>
+</tr>
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+let allData = [];
+let filteredData = [];
+
+/* SAVE */
+
+function saveSheetConfig(){
+
+localStorage.setItem(
+"fg_sheet_url",
+document.getElementById("sheetUrl").value
+);
+
+localStorage.setItem(
+"fg_sheet_name",
+document.getElementById("sheetName").value
+);
+
+alert("Saved");
+
+}
+
+/* LOAD SAVED */
+
+function loadSavedSheet(){
+
+const url = localStorage.getItem("fg_sheet_url");
+const name = localStorage.getItem("fg_sheet_name");
+
+if(url){
+document.getElementById("sheetUrl").value = url;
+}
+
+if(name){
+document.getElementById("sheetName").value = name;
+}
+
+if(url && name){
+loadSheet();
+}
+
+}
+
+window.onload = loadSavedSheet;
+
+/* LOAD SHEET */
+
+async function loadSheet(){
+
+const url =
+document.getElementById("sheetUrl").value.trim();
+
+const sheet =
+document.getElementById("sheetName").value.trim();
+
+if(!url || !sheet){
+
+alert("Enter URL & Sheet Name");
+return;
+
+}
+
+const match =
+url.match(/\/d\/([a-zA-Z0-9-_]+)/);
+
+if(!match){
+
+alert("Invalid Google Sheet URL");
+return;
+
+}
+
+const sheetId = match[1];
+
+try{
+
+document.getElementById("sheetBadge").innerHTML = sheet;
+
+const api =
+`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheet)}`;
+
+const res = await fetch(api);
+
+const txt = await res.text();
+
+const json = JSON.parse(
+txt.substring(47).slice(0,-2)
+);
+
+const rows = json.table.rows;
+
+allData = rows.map(r=>{
+
+let row=[];
+
+for(let i=0;i<12;i++){
+
+const cell = r.c[i];
+
+row.push(
+cell && cell.v != null
+? String(cell.f || cell.v)
+: ""
+);
+
+}
+
+return row;
+
+});
+
+allData = allData.filter(r=>{
+
+return !(
+String(r[0]).toLowerCase().includes("sku") &&
+String(r[6]).toLowerCase().includes("stock")
+);
+
+});
+
+filteredData = [...allData];
+
+renderTable(filteredData);
+
+updateDropdowns();
+
+}catch(err){
+
+console.log(err);
+
+alert("Unable To Load Sheet");
+
+}
+
+}
+
+/* DROPDOWN */
+
+function updateDropdowns(){
+
+const skuSet = new Set();
+const stock136Set = new Set();
+const stock182Set = new Set();
+const closingSet = new Set();
+
+allData.forEach(r=>{
+
+if(r[0]) skuSet.add(r[0]);
+if(r[6]) stock136Set.add(r[6]);
+if(r[8]) stock182Set.add(r[8]);
+if(r[11]) closingSet.add(r[11]);
+
+});
+
+document.getElementById("skuList").innerHTML =
+[...skuSet]
+.map(v=>`<option value="${v}">`)
+.join("");
+
+document.getElementById("stock136List").innerHTML =
+[...stock136Set]
+.map(v=>`<option value="${v}">`)
+.join("");
+
+document.getElementById("stock182List").innerHTML =
+[...stock182Set]
+.map(v=>`<option value="${v}">`)
+.join("");
+
+document.getElementById("closingList").innerHTML =
+[...closingSet]
+.map(v=>`<option value="${v}">`)
+.join("");
+
+}
+
+/* TABLE */
+
+function renderTable(data){
+
+const tbody =
+document.getElementById("tableBody");
+
+tbody.innerHTML = "";
+
+let sumG=0;
+let sumI=0;
+let sumL=0;
+
+data.forEach(r=>{
+
+sumG += parseFloat(r[6]) || 0;
+sumI += parseFloat(r[8]) || 0;
+sumL += parseFloat(r[11]) || 0;
+
+tbody.innerHTML += `
+
+<tr>
+
+<td class="sku">${r[0]}</td>
+
+<td class="blue">${r[6]}</td>
+
+<td>
+${r[7]
+? `<a href="${r[7]}" target="_blank" class="link-btn">Open</a>`
+: "-"
+}
+</td>
+
+<td class="green">${r[8]}</td>
+
+<td>
+${r[9]
+? `<a href="${r[9]}" target="_blank" class="link-btn">Open</a>`
+: "-"
+}
+</td>
+
+<td class="purple">${r[11]}</td>
+
+</tr>
+
+`;
+
+});
+
+tbody.innerHTML += `
+
+<tr class="total-row">
+
+<td>TOTAL (${data.length})</td>
+
+<td class="blue">${sumG}</td>
+
+<td>-</td>
+
+<td class="green">${sumI}</td>
+
+<td>-</td>
+
+<td class="purple">${sumL}</td>
+
+</tr>
+
+`;
+
+document.getElementById("rowsShown").innerHTML =
+data.length;
+
+document.getElementById("sumG").innerHTML =
+sumG;
+
+document.getElementById("sumI").innerHTML =
+sumI;
+
+document.getElementById("sumL").innerHTML =
+sumL;
+
+document.getElementById("rowBadge").innerHTML =
+data.length + " Rows";
+
+}
+
+/* FILTER */
+
+function applyFilters(){
+
+const f1 =
+document.getElementById("filterSKU")
+.value.toLowerCase();
+
+const f3 =
+document.getElementById("filter136")
+.value.toLowerCase();
+
+const f4 =
+document.getElementById("filter182")
+.value.toLowerCase();
+
+const f5 =
+document.getElementById("filterClosing")
+.value.toLowerCase();
+
+filteredData =
+allData.filter(r=>{
+
+return(
+
+(!f1 || String(r[0]).toLowerCase().includes(f1)) &&
+(!f3 || String(r[6]).toLowerCase().includes(f3)) &&
+(!f4 || String(r[8]).toLowerCase().includes(f4)) &&
+(!f5 || String(r[11]).toLowerCase().includes(f5))
+
+);
+
+});
+
+renderTable(filteredData);
+
+}
+
+/* CLEAR */
+
+function clearFilters(){
+
+document.querySelectorAll(".filters input")
+.forEach(i=>i.value="");
+
+filteredData = [...allData];
+
+renderTable(filteredData);
+
+}
+
+/* EXPORT */
+
+function exportExcel(){
+
+const wb =
+XLSX.utils.book_new();
+
+const ws =
+XLSX.utils.table_to_sheet(
+document.getElementById("stockTable")
+);
+
+XLSX.utils.book_append_sheet(
+wb,
+ws,
+"FG Stock"
+);
+
+XLSX.writeFile(
+wb,
+"FG_Stock.xlsx"
+);
+
+}
+
+</script>
+
+</body>
+</html>
